@@ -1,0 +1,2817 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Питання для побачення</title>
+
+    <style>
+      /* ==========================================================
+         Variables & Reset
+         ========================================================== */
+      :root {
+        --color-background: #FAF6F0;
+        --color-paper: #FFFDF9;
+        --color-sand: #F3ECE1;
+        --color-ink: #2B2623;
+        --color-ink-muted: #786F68;
+        --color-accent: #D97A54;
+        --color-accepted: #6E9B77;
+        --color-postponed: #C96E6E;
+        --color-line: #E2D8CC;
+        --shadow-paper: 0 4px 12px rgba(43, 38, 35, 0.06);
+        --shadow-lifted: 0 8px 20px rgba(43, 38, 35, 0.12);
+        --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+        --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        --font-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+
+      body {
+        position: relative;
+        overflow: hidden;
+        background: var(--color-background);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        font-size: 16px;
+        line-height: 1.45;
+      }
+
+      body.is-reordering,
+      body.is-reordering * {
+        cursor: grabbing !important;
+      }
+
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--color-ink);
+        outline-offset: 2px;
+      }
+
+      /* ==========================================================
+         Layout & Screens
+         ========================================================== */
+      .screen {
+        position: absolute;
+        inset: 0;
+        height: 100dvh;
+        padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+        overflow-y: auto;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(14px);
+        transition:
+          opacity 0.3s ease,
+          transform 0.3s ease,
+          visibility 0s linear 0.3s;
+      }
+
+      .screen.is-active {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        transition-delay: 0s;
+      }
+
+      .screen-content {
+        max-width: 560px;
+        margin: 0 auto;
+      }
+
+      .screen-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 8px 0 6px;
+      }
+
+      .screen-header h1 {
+        font-family: var(--font-serif);
+        font-size: 30px;
+        line-height: 1.1;
+      }
+
+      .muted-text {
+        margin-top: 4px;
+        color: var(--color-ink-muted);
+        font-size: 14px;
+      }
+
+      .deck-hint {
+        min-height: 19px;
+        margin: 4px 0 14px;
+        color: var(--color-ink-muted);
+        font-size: 13px;
+      }
+
+      .panel {
+        margin-bottom: 14px;
+        padding: 16px;
+        background: var(--color-paper);
+        border: 1px solid var(--color-line);
+        border-radius: 16px;
+        box-shadow: var(--shadow-paper);
+      }
+
+      .panel h2 {
+        margin-bottom: 10px;
+        font-size: 16px;
+      }
+
+      .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .button-row--end {
+        justify-content: flex-end;
+      }
+
+      /* Vertical gap between the form fields and the action buttons (new card and edit mode). */
+      .button-row--form {
+        margin-top: 14px;
+      }
+
+      /* ==========================================================
+         Buttons & Controls
+         ========================================================== */
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 10px 16px;
+        background: var(--color-paper);
+        border: 1px solid var(--color-line);
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          transform 0.12s ease,
+          background 0.2s ease,
+          opacity 0.2s ease;
+      }
+
+      .button:active:not(:disabled) {
+        transform: scale(0.96);
+      }
+
+      .button--primary {
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+        color: #FFFFFF;
+      }
+
+      .button--postponed {
+        background: var(--color-postponed);
+        border-color: var(--color-postponed);
+        color: #FFFFFF;
+      }
+
+      .button--soft {
+        background: var(--color-sand);
+      }
+
+      .button--small {
+        min-height: 36px;
+        padding: 6px 12px;
+        border-radius: 10px;
+        font-size: 14px;
+      }
+
+      .button:disabled,
+      .button.is-dimmed {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .text-input {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        background: var(--color-background);
+        border: 1px solid var(--color-line);
+        border-radius: 12px;
+        -webkit-user-select: text;
+        user-select: text;
+      }
+
+      textarea.text-input {
+        min-height: 72px;
+        max-height: 160px;
+        overflow-y: auto;
+        line-height: 1.4;
+        resize: none;
+      }
+
+      .chip-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 10px 0;
+      }
+
+      .chip {
+        padding: 6px 12px;
+        background: var(--color-sand);
+        border: 1px solid var(--color-line);
+        border-radius: 999px;
+        font-size: 14px;
+        cursor: pointer;
+        transition:
+          transform 0.12s ease,
+          background 0.2s ease;
+      }
+
+      .chip:active {
+        transform: scale(0.96);
+      }
+
+      .chip.is-selected {
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+        color: #FFFFFF;
+      }
+
+      .tag-label {
+        display: inline-block;
+        padding: 2px 10px;
+        background: var(--color-sand);
+        border: 1px solid var(--color-line);
+        border-radius: 999px;
+        color: var(--color-ink-muted);
+        font-size: 12px;
+      }
+
+      .tag-label--quiz {
+        background: var(--color-paper);
+        border-color: var(--color-accent);
+        color: var(--color-accent);
+        font-weight: 600;
+      }
+
+      /* Two-position switch: regular question / quiz. */
+      .type-switch {
+        display: flex;
+        gap: 4px;
+        margin: 10px 0;
+        padding: 3px;
+        background: var(--color-sand);
+        border: 1px solid var(--color-line);
+        border-radius: 12px;
+      }
+
+      .type-switch__option {
+        flex: 1;
+        padding: 8px 10px;
+        background: transparent;
+        border: 0;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          background 0.2s ease,
+          color 0.2s ease,
+          transform 0.12s ease;
+      }
+
+      .type-switch__option:active {
+        transform: scale(0.97);
+      }
+
+      .type-switch__option.is-selected {
+        background: var(--color-accent);
+        color: #FFFFFF;
+      }
+
+      /* Quiz answers editor: smoothly expands when the quiz type is selected. */
+      .quiz-editor {
+        display: grid;
+        grid-template-rows: 0fr;
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          grid-template-rows 0.3s var(--ease-spring),
+          opacity 0.25s ease,
+          visibility 0s linear 0.3s;
+      }
+
+      .quiz-editor.is-open {
+        grid-template-rows: 1fr;
+        opacity: 1;
+        visibility: visible;
+        transition-delay: 0s;
+      }
+
+      .quiz-editor__inner {
+        min-height: 0;
+        padding: 2px;
+        overflow: hidden;
+      }
+
+      .option-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .option-row__letter {
+        flex: 0 0 auto;
+        width: 20px;
+        color: var(--color-ink-muted);
+        font-weight: 700;
+        text-align: center;
+      }
+
+      .option-row__correct {
+        flex: 0 0 auto;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        background: var(--color-paper);
+        border: 1px solid var(--color-line);
+        border-radius: 50%;
+        color: var(--color-line);
+        font-weight: 700;
+        cursor: pointer;
+        transition:
+          background 0.2s ease,
+          color 0.2s ease,
+          transform 0.12s ease;
+      }
+
+      .option-row__correct:active {
+        transform: scale(0.92);
+      }
+
+      .option-row__correct.is-correct {
+        background: var(--color-accepted);
+        border-color: var(--color-accepted);
+        color: #FFFFFF;
+      }
+
+      /* ==========================================================
+         Deck Builder
+         ========================================================== */
+      .deck-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .deck-list {
+        position: relative;
+        display: grid;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .deck-item {
+        position: relative;
+        padding: 14px;
+        overflow: hidden;
+        background: var(--color-paper);
+        border: 1px solid var(--color-line);
+        border-radius: 14px;
+        box-shadow: var(--shadow-paper);
+        animation: deck-item-enter 0.3s var(--ease-spring);
+        transition:
+          opacity 0.25s ease,
+          transform 0.25s var(--ease-spring);
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
+
+      .deck-item--editing {
+        -webkit-user-select: auto;
+        user-select: auto;
+      }
+
+      .deck-item p {
+        margin: 8px 0 12px;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+
+      .deck-item__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .deck-item--removing {
+        opacity: 0;
+        transform: translateX(-18px);
+        pointer-events: none;
+      }
+
+      /* The card that is being dragged after a long press. */
+      .deck-item--dragging {
+        z-index: 5;
+        outline: 2px solid var(--color-accent);
+        outline-offset: -1px;
+        box-shadow: var(--shadow-lifted);
+        cursor: grabbing;
+        animation: none;
+        transition: none;
+      }
+
+      .deck-empty {
+        padding: 28px 12px;
+        border: 1px dashed var(--color-line);
+        border-radius: 14px;
+        color: var(--color-ink-muted);
+        text-align: center;
+      }
+
+      .quiz-preview {
+        display: grid;
+        gap: 4px;
+        margin: 0 0 12px;
+        padding: 0;
+        list-style: none;
+        font-size: 14px;
+      }
+
+      .quiz-preview__row {
+        display: flex;
+        gap: 8px;
+        color: var(--color-ink-muted);
+        overflow-wrap: anywhere;
+      }
+
+      .quiz-preview__letter {
+        flex: 0 0 auto;
+        width: 18px;
+        font-weight: 700;
+      }
+
+      .quiz-preview__row.is-correct {
+        color: var(--color-accepted);
+        font-weight: 600;
+      }
+
+      @keyframes deck-item-enter {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      /* ==========================================================
+         Swipe Cards
+         ========================================================== */
+      #screen-game {
+        display: flex;
+        flex-direction: column;
+        padding-bottom: max(16px, env(safe-area-inset-bottom));
+        overflow: hidden;
+      }
+
+      .game-topbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        max-width: 560px;
+        margin: 0 auto;
+      }
+
+      .game-counter {
+        margin-left: auto;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .progress-bar {
+        width: 100%;
+        max-width: 560px;
+        height: 8px;
+        margin: 12px auto 0;
+        overflow: hidden;
+        background: var(--color-sand);
+        border: 1px solid var(--color-line);
+        border-radius: 999px;
+      }
+
+      .progress-bar__fill {
+        display: block;
+        width: 0;
+        height: 100%;
+        background: var(--color-accent);
+        transition: width 0.3s ease;
+      }
+
+      .game-stage {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        padding: 20px 0;
+      }
+
+      .card-stack {
+        position: relative;
+        width: min(100%, 380px);
+        height: min(100%, 580px);
+      }
+
+      .card {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 28px 22px 40px;
+        background: var(--color-paper);
+        border: 1px solid var(--color-line);
+        border-radius: 20px;
+        box-shadow: var(--shadow-paper);
+        text-align: center;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        transform-origin: 50% 90%;
+        will-change: transform, opacity;
+      }
+
+      .card--top {
+        z-index: 2;
+        cursor: grab;
+      }
+
+      .card--top:active {
+        cursor: grabbing;
+      }
+
+      .card--next {
+        z-index: 1;
+        opacity: 0.6;
+        transform: scale(0.94);
+        pointer-events: none;
+      }
+
+      /* A tall card scrolls vertically inside; horizontal drags still swipe. */
+      .card--scrollable {
+        touch-action: pan-y;
+      }
+
+      .card__tag {
+        flex: 0 0 auto;
+      }
+
+      .card__body {
+        display: flex;
+        flex: 0 1 auto;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        width: 100%;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+
+      .card__question {
+        max-width: 100%;
+        font-family: var(--font-serif);
+        font-size: clamp(18px, 5vw, 26px);
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+      }
+
+      .card__question--long {
+        font-size: clamp(15px, 4vw, 19px);
+        line-height: 1.35;
+      }
+
+      .card__stamp {
+        position: absolute;
+        top: 22px;
+        padding: 4px 10px;
+        background: var(--color-paper);
+        border: 3px solid;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .card__stamp--accepted {
+        left: 16px;
+        color: var(--color-accepted);
+        transform: rotate(-12deg);
+      }
+
+      .card__stamp--postponed {
+        right: 16px;
+        color: var(--color-postponed);
+        transform: rotate(12deg);
+      }
+
+      .card__gesture-hint {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        left: 12px;
+        color: var(--color-ink-muted);
+        font-size: 12px;
+        opacity: 0.7;
+        pointer-events: none;
+      }
+
+      .quiz-options {
+        display: grid;
+        gap: 8px;
+        width: 100%;
+      }
+
+      .quiz-option {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 44px;
+        padding: 8px 12px;
+        background: var(--color-paper);
+        border: 1px solid var(--color-line);
+        border-radius: 12px;
+        font-size: 15px;
+        text-align: left;
+        cursor: pointer;
+        transition:
+          background 0.2s ease,
+          border-color 0.2s ease,
+          color 0.2s ease,
+          opacity 0.2s ease,
+          transform 0.12s ease;
+      }
+
+      .quiz-option:active {
+        transform: scale(0.98);
+      }
+
+      .quiz-option__letter {
+        display: grid;
+        flex: 0 0 auto;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        background: var(--color-sand);
+        border: 1px solid var(--color-line);
+        border-radius: 50%;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .quiz-option__text {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .quiz-option--correct {
+        background: var(--color-accepted);
+        border-color: var(--color-accepted);
+        color: #FFFFFF;
+      }
+
+      .quiz-option--wrong {
+        background: var(--color-postponed);
+        border-color: var(--color-postponed);
+        color: #FFFFFF;
+      }
+
+      .quiz-option--correct .quiz-option__letter,
+      .quiz-option--wrong .quiz-option__letter {
+        background: transparent;
+        border-color: #FFFFFF;
+      }
+
+      .quiz-option--dimmed {
+        opacity: 0.45;
+      }
+
+      /* ==========================================================
+         Results
+         ========================================================== */
+      .result-percent {
+        margin: 18px 0 6px;
+        font-family: var(--font-serif);
+        font-size: 64px;
+        line-height: 1;
+        text-align: center;
+      }
+
+      .result-verdict {
+        margin-bottom: 16px;
+        color: var(--color-ink-muted);
+        text-align: center;
+      }
+
+      .result-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin: 16px 0;
+      }
+
+      .stat-card {
+        padding: 14px;
+        background: var(--color-paper);
+        border: 1px solid var(--color-line);
+        border-radius: 14px;
+        box-shadow: var(--shadow-paper);
+      }
+
+      .stat-card strong {
+        display: block;
+        font-family: var(--font-serif);
+        font-size: 30px;
+      }
+
+      .stat-card span {
+        color: var(--color-ink-muted);
+        font-size: 13px;
+      }
+
+      .stat-card--accepted strong {
+        color: var(--color-accepted);
+      }
+
+      .stat-card--postponed strong {
+        color: var(--color-postponed);
+      }
+
+      .postponed-list {
+        margin: 0 0 12px;
+        padding-left: 20px;
+      }
+
+      .postponed-list li {
+        margin-bottom: 8px;
+        overflow-wrap: anywhere;
+      }
+
+      .result-actions {
+        display: grid;
+        gap: 10px;
+        margin-top: 6px;
+      }
+
+      /* ==========================================================
+         Modals & Toasts
+         ========================================================== */
+      .toast-container {
+        position: fixed;
+        right: 0;
+        bottom: max(20px, env(safe-area-inset-bottom));
+        left: 0;
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        pointer-events: none;
+      }
+
+      .toast {
+        max-width: 90vw;
+        padding: 10px 16px;
+        background: var(--color-ink);
+        border-radius: 12px;
+        color: var(--color-background);
+        font-size: 14px;
+        opacity: 0;
+        transform: translateY(24px);
+        transition:
+          transform 0.35s var(--ease-spring),
+          opacity 0.3s ease;
+      }
+
+      .toast.is-visible {
+        opacity: 1;
+        transform: none;
+      }
+
+      .modal {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(43, 38, 35, 0.45);
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 0.25s ease,
+          visibility 0s linear 0.25s;
+      }
+
+      .modal.is-open {
+        opacity: 1;
+        visibility: visible;
+        transition-delay: 0s;
+      }
+
+      .modal__dialog {
+        width: 100%;
+        max-width: 360px;
+        padding: 20px;
+        background: var(--color-paper);
+        border: 1px solid var(--color-line);
+        border-radius: 18px;
+        box-shadow: var(--shadow-paper);
+        transform: translateY(16px) scale(0.97);
+        transition: transform 0.3s var(--ease-spring);
+      }
+
+      .modal.is-open .modal__dialog {
+        transform: none;
+      }
+
+      .modal__dialog h2 {
+        margin-bottom: 6px;
+        font-size: 18px;
+      }
+
+      .modal__dialog p {
+        margin-bottom: 16px;
+        color: var(--color-ink-muted);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition-duration: 0.01s !important;
+          animation-duration: 0.01s !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- === SCREEN: Deck Builder ("Моя колода") === -->
+    <section class="screen is-active" id="screen-deck" aria-label="Моя колода">
+      <div class="screen-content">
+        <div class="screen-header">
+          <div>
+            <h1>Моя колода</h1>
+            <div class="muted-text" id="deck-count"></div>
+          </div>
+          <button class="button button--primary" id="button-start" type="button">Почати гру</button>
+        </div>
+        <div class="deck-hint" id="start-hint"></div>
+
+        <div class="panel">
+          <h2>Нова картка</h2>
+          <div id="new-card-form-slot"></div>
+          <div class="button-row button-row--end button-row--form">
+            <button class="button button--primary" id="button-add-card" type="button">Додати картку</button>
+          </div>
+        </div>
+
+        <div class="deck-tools">
+          <button class="button button--soft button--small" id="button-add-examples" type="button">Додати приклади</button>
+          <button class="button button--soft button--small" id="button-shuffle" type="button">Перемішати</button>
+          <button class="button button--soft button--small" id="button-clear-all" type="button">Очистити все</button>
+        </div>
+
+        <ul class="deck-list" id="deck-list"></ul>
+      </div>
+    </section>
+
+    <!-- === SCREEN: Game (swipe deck, gestures only) === -->
+    <section class="screen" id="screen-game" aria-label="Гра">
+      <div class="game-topbar">
+        <button class="button button--small" id="button-back" type="button">← Колода</button>
+        <div class="game-counter" id="game-counter">0 / 0</div>
+      </div>
+      <div class="progress-bar">
+        <i class="progress-bar__fill" id="game-progress"></i>
+      </div>
+      <div class="game-stage">
+        <div class="card-stack" id="card-stack"></div>
+      </div>
+    </section>
+
+    <!-- === SCREEN: Results ("Підсумки гри") === -->
+    <section class="screen" id="screen-results" aria-label="Підсумки гри">
+      <div class="screen-content">
+        <div class="screen-header">
+          <h1>Підсумки гри</h1>
+        </div>
+        <div class="result-percent" id="result-percent">0%</div>
+        <p class="result-verdict" id="result-verdict"></p>
+        <div class="progress-bar" style="margin: 0 auto;">
+          <i class="progress-bar__fill" id="result-progress"></i>
+        </div>
+
+        <div class="result-stats">
+          <div class="stat-card stat-card--accepted">
+            <strong id="result-accepted-count">0</strong>
+            <span>Відповіли (Зараховано)</span>
+          </div>
+          <div class="stat-card stat-card--postponed">
+            <strong id="result-postponed-count">0</strong>
+            <span>Залишилось без відповіді (На потім)</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Для наступної прогулянки</h2>
+          <ol class="postponed-list" id="result-postponed-list"></ol>
+          <p class="muted-text" id="result-empty-message" hidden>Усе закрито — відкладених питань немає.</p>
+          <button class="button button--soft button--small" id="button-copy" type="button">Скопіювати невідповіджені</button>
+        </div>
+
+        <div class="result-actions">
+          <button class="button button--primary" id="button-play-again" type="button">Пройти ще раз</button>
+          <button class="button" id="button-play-postponed" type="button">Зіграти лише відкладені</button>
+          <button class="button button--soft" id="button-to-deck" type="button">До колоди</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- === MODAL: Confirm clearing the deck === -->
+    <div class="modal" id="modal-clear" aria-hidden="true">
+      <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="modal-clear-title">
+        <h2 id="modal-clear-title">Очистити колоду?</h2>
+        <p>Усі картки буде видалено. Цю дію не можна скасувати.</p>
+        <div class="button-row button-row--end">
+          <button class="button" id="button-modal-cancel" type="button">Скасувати</button>
+          <button class="button button--postponed" id="button-modal-confirm" type="button">Так, очистити</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- === TOASTS === -->
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <script>
+      "use strict";
+
+      /* ============================================================
+         1. CONFIG & DEFAULT_DATA
+         ============================================================ */
+
+      /**
+       * Application-wide constants.
+       * @readonly
+       */
+      const CONFIG = Object.freeze({
+        STORAGE_KEY: "pytannia_pobachennia_v1",
+        MAX_TEXT_LENGTH: 300,
+        MAX_TAG_LENGTH: 24,
+        MAX_OPTION_LENGTH: 80,
+        LONG_TEXT_LENGTH: 160,
+        OPTION_COUNT: 4,
+        OPTION_LABELS: Object.freeze(["А", "Б", "В", "Г"]),
+        CARD_TYPES: Object.freeze({ OPEN: "open", QUIZ: "quiz" }),
+        DEFAULT_TAGS: Object.freeze(["Розігрів", "Особисте", "З підступом", "Міні-завдання"]),
+
+        SWIPE_THRESHOLD_RATIO: 0.3,
+        DRAG_CAPTURE_DISTANCE_PX: 4,
+        MAX_ROTATION_DEGREES: 12,
+        FLY_OUT_ROTATION_DEGREES: 28,
+        CARD_ANIMATION_MS: 400,
+        SPRING_TRANSITION: "transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease",
+        FLY_TRANSITION: "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease",
+
+        LONG_PRESS_MS: 280,
+        LONG_PRESS_TOLERANCE_PX: 8,
+        AUTOSCROLL_EDGE_PX: 70,
+        AUTOSCROLL_MAX_SPEED_PX: 14,
+        REORDER_SETTLE_MS: 200,
+        DRAGGED_SCALE: 1.02,
+
+        REMOVE_ANIMATION_MS: 260,
+        TOAST_VISIBLE_MS: 2200,
+        TOAST_EXIT_MS: 380
+      });
+
+      /** Direction constants used by swipes. */
+      const SWIPE_DIRECTION = Object.freeze({
+        ACCEPTED: 1,
+        POSTPONED: -1
+      });
+
+      /** Starter and example content (Ukrainian). Quiz cards carry `options` and `correctIndex`. */
+      const DEFAULT_DATA = Object.freeze({
+        STARTER_CARDS: [
+          { type: "open", text: "Який наш спільний момент за останній місяць ти б хотів(ла) повторити?", tag: "Розігрів" },
+          { type: "open", text: "Що в мені тебе здивувало, коли ми тільки познайомилися?", tag: "Особисте" },
+          { type: "open", text: "Яка моя дрібна звичка тебе трохи дратує, але ти досі мовчав(ла)?", tag: "З підступом" },
+          { type: "open", text: "Без слів покажи жестами, яким ти бачиш наш ідеальний вихідний.", tag: "Міні-завдання" },
+          {
+            type: "quiz",
+            text: "Яку кухню я люблю найбільше?",
+            tag: "Розігрів",
+            options: ["Італійську", "Японську", "Українську", "Мексиканську"],
+            correctIndex: 2
+          }
+        ],
+        EXAMPLE_CARDS: [
+          { type: "open", text: "Якою була твоя перша думка, коли ти мене побачив(ла)?", tag: "Розігрів" },
+          { type: "open", text: "Яка пісня зараз найкраще описує твій настрій?", tag: "Розігрів" },
+          { type: "open", text: "Про що ти мрієш, але ще нікому не розповідав(ла)?", tag: "Особисте" },
+          { type: "open", text: "Який спогад із дитинства для тебе найтепліший?", tag: "Особисте" },
+          { type: "open", text: "Що б ти змінив(ла) у нашому звичному побаченні, якби не було обмежень?", tag: "З підступом" },
+          { type: "open", text: "Коли ти востаннє ревнував(ла) і чому?", tag: "З підступом" },
+          { type: "open", text: "Придумай мені смішне прізвисько прямо зараз і поясни його.", tag: "Міні-завдання" },
+          { type: "open", text: "Зроби комплімент, якого я ще від тебе не чув(ла).", tag: "Міні-завдання" },
+          {
+            type: "quiz",
+            text: "Де я б хотів(ла) провести ідеальну відпустку?",
+            tag: "Особисте",
+            options: ["На морі", "У горах", "У великому місті", "У маленькому селі"],
+            correctIndex: 0
+          },
+          {
+            type: "quiz",
+            text: "Який вечір я оберу охочіше за все?",
+            tag: "З підступом",
+            options: ["Кіно вдома", "Прогулянка містом", "Настільні ігри", "Вечеря в ресторані"],
+            correctIndex: 1
+          }
+        ]
+      });
+
+      /* ============================================================
+         2. StorageService
+         ============================================================ */
+
+      /**
+       * Safe wrapper around localStorage with schema validation.
+       * Falls back to an in-memory copy when storage is unavailable.
+       *
+       * Card schema:
+       *   open: { id, type: "open", text, tag }
+       *   quiz: { id, type: "quiz", text, tag, options: [string x4], correctIndex: 0..3 }
+       * Cards saved by older versions have no "type" and are treated as "open".
+       */
+      const StorageService = {
+        /** @type {Array<Object>|null} */
+        memoryFallback: null,
+
+        /**
+         * Generates a short unique identifier made of letters and digits.
+         * @returns {string}
+         */
+        generateId() {
+          const timePart = Date.now().toString(36);
+          const randomPart = Math.random().toString(36).slice(2, 8);
+          return timePart + randomPart;
+        },
+
+        /**
+         * Creates a deck card (with a fresh id) from a template such as an example card.
+         * @param {Object} template
+         * @returns {Object}
+         */
+        createCardFromTemplate(template) {
+          const card = {
+            id: this.generateId(),
+            type: template.type,
+            text: template.text,
+            tag: template.tag
+          };
+          if (template.type === CONFIG.CARD_TYPES.QUIZ) {
+            card.options = template.options.slice();
+            card.correctIndex = template.correctIndex;
+          }
+          return card;
+        },
+
+        /**
+         * Validates quiz fields. Returns the clean values or null when the data is not a valid quiz.
+         * @param {Object} rawCard
+         * @returns {{options: string[], correctIndex: number}|null}
+         */
+        sanitizeQuizFields(rawCard) {
+          if (rawCard.type !== CONFIG.CARD_TYPES.QUIZ) {
+            return null;
+          }
+          if (!Array.isArray(rawCard.options) || rawCard.options.length !== CONFIG.OPTION_COUNT) {
+            return null;
+          }
+
+          const options = rawCard.options.map((option) =>
+            typeof option === "string" ? option.trim().slice(0, CONFIG.MAX_OPTION_LENGTH) : ""
+          );
+          if (options.some((option) => option === "")) {
+            return null;
+          }
+
+          const isIndexValid =
+            Number.isInteger(rawCard.correctIndex) &&
+            rawCard.correctIndex >= 0 &&
+            rawCard.correctIndex < CONFIG.OPTION_COUNT;
+          if (!isIndexValid) {
+            return null;
+          }
+
+          return { options, correctIndex: rawCard.correctIndex };
+        },
+
+        /**
+         * Validates raw data and returns a clean deck, or null if the data is not an array.
+         * @param {unknown} rawDeck
+         * @returns {Array<Object>|null}
+         */
+        sanitizeDeck(rawDeck) {
+          if (!Array.isArray(rawDeck)) {
+            return null;
+          }
+
+          const cleanDeck = [];
+          const usedIds = new Set();
+
+          for (const rawCard of rawDeck) {
+            if (!rawCard || typeof rawCard.text !== "string") {
+              continue;
+            }
+
+            const text = rawCard.text.trim().slice(0, CONFIG.MAX_TEXT_LENGTH);
+            if (!text) {
+              continue;
+            }
+
+            const rawTag = typeof rawCard.tag === "string" ? rawCard.tag.trim() : "";
+            const tag = (rawTag || CONFIG.DEFAULT_TAGS[1]).slice(0, CONFIG.MAX_TAG_LENGTH);
+
+            const hasValidId = typeof rawCard.id === "string" && /^[a-z0-9]+$/i.test(rawCard.id);
+            let id = hasValidId ? rawCard.id : this.generateId();
+            while (usedIds.has(id)) {
+              id = this.generateId();
+            }
+            usedIds.add(id);
+
+            const quizFields = this.sanitizeQuizFields(rawCard);
+            if (quizFields) {
+              cleanDeck.push({
+                id,
+                type: CONFIG.CARD_TYPES.QUIZ,
+                text,
+                tag,
+                options: quizFields.options,
+                correctIndex: quizFields.correctIndex
+              });
+            } else {
+              cleanDeck.push({ id, type: CONFIG.CARD_TYPES.OPEN, text, tag });
+            }
+          }
+
+          return cleanDeck;
+        },
+
+        /**
+         * Loads the deck. Returns null when nothing valid is stored (first launch).
+         * @returns {Array<Object>|null}
+         */
+        loadDeck() {
+          try {
+            const storedValue = localStorage.getItem(CONFIG.STORAGE_KEY);
+            if (storedValue === null) {
+              return this.memoryFallback;
+            }
+            return this.sanitizeDeck(JSON.parse(storedValue));
+          } catch (error) {
+            return this.memoryFallback;
+          }
+        },
+
+        /**
+         * Saves the deck to localStorage (and to memory as a fallback).
+         * @param {Array<Object>} deck
+         */
+        saveDeck(deck) {
+          this.memoryFallback = JSON.parse(JSON.stringify(deck));
+          try {
+            localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(deck));
+          } catch (error) {
+            /* Storage is unavailable (private mode, blocked): the in-memory copy is used. */
+          }
+        }
+      };
+
+      /* ============================================================
+         3. DOMHelpers
+         ============================================================ */
+
+      /** Utilities for creating elements, switching screens, toasts, modal and clipboard. */
+      const DOMHelpers = {
+        /**
+         * @param {string} selector
+         * @returns {HTMLElement}
+         */
+        query(selector) {
+          return document.querySelector(selector);
+        },
+
+        /**
+         * Creates an element safely: children are appended as text nodes, never parsed as HTML.
+         * @param {string} tagName
+         * @param {Object<string, any>} [attributes] - "class", "text", "onclick"-style handlers or plain attributes.
+         * @param {...(Node|string|null)} children
+         * @returns {HTMLElement}
+         */
+        createElement(tagName, attributes, ...children) {
+          const element = document.createElement(tagName);
+
+          for (const [name, value] of Object.entries(attributes || {})) {
+            if (value === false || value === null || value === undefined) {
+              continue;
+            }
+            if (name === "class") {
+              element.className = value;
+            } else if (name === "text") {
+              element.textContent = value;
+            } else if (name.startsWith("on")) {
+              element.addEventListener(name.slice(2), value);
+            } else if (value === true) {
+              element.setAttribute(name, "");
+            } else {
+              element.setAttribute(name, value);
+            }
+          }
+
+          children.flat().forEach((child) => {
+            if (child !== null && child !== undefined) {
+              element.append(child);
+            }
+          });
+
+          return element;
+        },
+
+        /**
+         * Limits a number to a range.
+         * @param {number} value
+         * @param {number} minimum
+         * @param {number} maximum
+         * @returns {number}
+         */
+        clamp(value, minimum, maximum) {
+          return Math.max(minimum, Math.min(maximum, value));
+        },
+
+        /**
+         * Shows one screen and hides the others.
+         * @param {"deck"|"game"|"results"} screenName
+         */
+        showScreen(screenName) {
+          document.querySelectorAll(".screen").forEach((screenElement) => {
+            screenElement.classList.toggle("is-active", screenElement.id === "screen-" + screenName);
+          });
+          const activeScreen = this.query("#screen-" + screenName);
+          if (activeScreen) {
+            activeScreen.scrollTop = 0;
+          }
+        },
+
+        /**
+         * Shows a short toast that slides up from the bottom.
+         * @param {string} message
+         */
+        showToast(message) {
+          const toastElement = this.createElement("div", { class: "toast", text: message });
+          this.query("#toast-container").append(toastElement);
+
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => toastElement.classList.add("is-visible"));
+          });
+
+          setTimeout(() => {
+            toastElement.classList.remove("is-visible");
+            setTimeout(() => toastElement.remove(), CONFIG.TOAST_EXIT_MS);
+          }, CONFIG.TOAST_VISIBLE_MS);
+        },
+
+        /**
+         * Grows a textarea to fit its content (up to its CSS max-height).
+         * @param {HTMLTextAreaElement} textarea
+         */
+        autoGrowTextarea(textarea) {
+          textarea.style.height = "auto";
+          textarea.style.height = Math.min(textarea.scrollHeight + 2, 160) + "px";
+        },
+
+        /** Opens the "clear deck" confirmation modal. */
+        openClearModal() {
+          const modalElement = this.query("#modal-clear");
+          modalElement.classList.add("is-open");
+          modalElement.setAttribute("aria-hidden", "false");
+          this.query("#button-modal-cancel").focus();
+        },
+
+        /** Closes the "clear deck" confirmation modal. */
+        closeClearModal() {
+          const modalElement = this.query("#modal-clear");
+          modalElement.classList.remove("is-open");
+          modalElement.setAttribute("aria-hidden", "true");
+        },
+
+        /** @returns {boolean} */
+        isClearModalOpen() {
+          return this.query("#modal-clear").classList.contains("is-open");
+        },
+
+        /**
+         * Copies text using the Clipboard API with a hidden-textarea fallback.
+         * @param {string} text
+         * @returns {Promise<boolean>}
+         */
+        copyToClipboard(text) {
+          if (navigator.clipboard && window.isSecureContext) {
+            return navigator.clipboard
+              .writeText(text)
+              .then(() => true)
+              .catch(() => this.copyWithHiddenTextarea(text));
+          }
+          return Promise.resolve(this.copyWithHiddenTextarea(text));
+        },
+
+        /**
+         * @param {string} text
+         * @returns {boolean}
+         */
+        copyWithHiddenTextarea(text) {
+          const hiddenTextarea = document.createElement("textarea");
+          hiddenTextarea.value = text;
+          hiddenTextarea.setAttribute("readonly", "");
+          hiddenTextarea.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+          document.body.append(hiddenTextarea);
+          hiddenTextarea.focus();
+          hiddenTextarea.select();
+          hiddenTextarea.setSelectionRange(0, text.length);
+
+          let isCopied = false;
+          try {
+            isCopied = document.execCommand("copy");
+          } catch (error) {
+            isCopied = false;
+          }
+          hiddenTextarea.remove();
+          return isCopied;
+        }
+      };
+
+      /* ============================================================
+         4. ReorderEngine (long-press drag & drop inside the deck list)
+         ============================================================ */
+
+      /**
+       * Lets the user reorder deck cards by holding a card for LONG_PRESS_MS and dragging it.
+       * Phases: idle -> pending (finger down, waiting) -> dragging -> settling -> idle.
+       */
+      const ReorderEngine = {
+        listElement: null,
+        scrollContainer: null,
+        /** @type {function(number, number): void} Called with (fromIndex, toIndex) when the order changed. */
+        onReorder: () => {},
+
+        phase: "idle",
+        pointerId: null,
+        holdTimerId: null,
+        animationFrameId: null,
+        settleTimerId: null,
+
+        startClientX: 0,
+        startClientY: 0,
+        latestClientY: 0,
+        startScrollTop: 0,
+
+        draggedItem: null,
+        itemElements: [],
+        layout: [],
+        rowGap: 10,
+        draggedIndex: 0,
+        targetIndex: 0,
+
+        /**
+         * @param {{listElement: HTMLElement, scrollContainer: HTMLElement, onReorder: function(number, number): void}} options
+         */
+        init(options) {
+          this.listElement = options.listElement;
+          this.scrollContainer = options.scrollContainer;
+          this.onReorder = options.onReorder;
+
+          this.listElement.addEventListener("pointerdown", (event) => this.handlePointerDown(event));
+          this.listElement.addEventListener("contextmenu", (event) => {
+            if (this.phase !== "idle") {
+              event.preventDefault();
+            }
+          });
+
+          document.addEventListener("pointermove", (event) => this.handlePointerMove(event));
+          document.addEventListener("pointerup", (event) => this.handlePointerEnd(event));
+          document.addEventListener("pointercancel", (event) => this.handlePointerEnd(event));
+
+          // Once dragging has started, stop the page from scrolling under the finger.
+          document.addEventListener(
+            "touchmove",
+            (event) => {
+              if (this.phase === "dragging" && event.cancelable) {
+                event.preventDefault();
+              }
+            },
+            { passive: false }
+          );
+        },
+
+        /** @param {PointerEvent} event */
+        handlePointerDown(event) {
+          if (this.phase !== "idle") {
+            return;
+          }
+          if (event.pointerType === "mouse" && event.button !== 0) {
+            return;
+          }
+
+          const itemElement = event.target.closest(".deck-item");
+          if (!itemElement || !itemElement.dataset.cardId) {
+            return;
+          }
+          if (event.target.closest("button, input, textarea, a")) {
+            return;
+          }
+          if (itemElement.dataset.editing === "true" || itemElement.dataset.removing === "true") {
+            return;
+          }
+
+          this.phase = "pending";
+          this.pointerId = event.pointerId;
+          this.startClientX = event.clientX;
+          this.startClientY = event.clientY;
+          this.latestClientY = event.clientY;
+          this.draggedItem = itemElement;
+
+          this.holdTimerId = setTimeout(() => this.beginDrag(), CONFIG.LONG_PRESS_MS);
+        },
+
+        /** @param {PointerEvent} event */
+        handlePointerMove(event) {
+          if (event.pointerId !== this.pointerId) {
+            return;
+          }
+
+          if (this.phase === "pending") {
+            const movedDistance = Math.hypot(event.clientX - this.startClientX, event.clientY - this.startClientY);
+            if (movedDistance > CONFIG.LONG_PRESS_TOLERANCE_PX) {
+              this.cancelPending();
+            }
+          } else if (this.phase === "dragging") {
+            this.latestClientY = event.clientY;
+          }
+        },
+
+        /** @param {PointerEvent} event */
+        handlePointerEnd(event) {
+          if (event.pointerId !== this.pointerId) {
+            return;
+          }
+
+          if (this.phase === "pending") {
+            this.cancelPending();
+          } else if (this.phase === "dragging") {
+            this.endDrag(event.type !== "pointercancel");
+          }
+        },
+
+        /** Abandons a long press that has not started yet (finger moved or lifted). */
+        cancelPending() {
+          clearTimeout(this.holdTimerId);
+          this.holdTimerId = null;
+          this.phase = "idle";
+          this.pointerId = null;
+          this.draggedItem = null;
+        },
+
+        /** Switches the pressed card into drag mode. */
+        beginDrag() {
+          this.holdTimerId = null;
+
+          const itemElements = Array.from(this.listElement.querySelectorAll(".deck-item[data-card-id]"));
+          const draggedIndex = itemElements.indexOf(this.draggedItem);
+          if (itemElements.length < 2 || draggedIndex < 0) {
+            this.cancelPending();
+            return;
+          }
+
+          this.itemElements = itemElements;
+          this.draggedIndex = draggedIndex;
+          this.targetIndex = draggedIndex;
+          this.layout = itemElements.map((item) => ({ top: item.offsetTop, height: item.offsetHeight }));
+          this.rowGap = parseFloat(getComputedStyle(this.listElement).rowGap) || 10;
+          this.startScrollTop = this.scrollContainer.scrollTop;
+          this.phase = "dragging";
+
+          try {
+            this.draggedItem.setPointerCapture(this.pointerId);
+          } catch (error) {
+            /* Pointer capture is optional. */
+          }
+
+          this.draggedItem.classList.add("deck-item--dragging");
+          document.body.classList.add("is-reordering");
+          if (navigator.vibrate) {
+            navigator.vibrate(10);
+          }
+
+          this.runFrame();
+        },
+
+        /** Animation loop while dragging: auto-scroll and re-layout. */
+        runFrame() {
+          if (this.phase !== "dragging") {
+            return;
+          }
+          this.autoScroll();
+          this.updateLayout();
+          this.animationFrameId = requestAnimationFrame(() => this.runFrame());
+        },
+
+        /** Scrolls the screen when the pointer is near its top or bottom edge. */
+        autoScroll() {
+          const containerRect = this.scrollContainer.getBoundingClientRect();
+          const edge = CONFIG.AUTOSCROLL_EDGE_PX;
+          let scrollSpeed = 0;
+
+          if (this.latestClientY < containerRect.top + edge) {
+            const depth = DOMHelpers.clamp((containerRect.top + edge - this.latestClientY) / edge, 0, 1);
+            scrollSpeed = -CONFIG.AUTOSCROLL_MAX_SPEED_PX * depth;
+          } else if (this.latestClientY > containerRect.bottom - edge) {
+            const depth = DOMHelpers.clamp((this.latestClientY - (containerRect.bottom - edge)) / edge, 0, 1);
+            scrollSpeed = CONFIG.AUTOSCROLL_MAX_SPEED_PX * depth;
+          }
+
+          if (scrollSpeed !== 0) {
+            this.scrollContainer.scrollTop += scrollSpeed;
+          }
+        },
+
+        /** Moves the dragged card with the pointer and shifts the other cards out of the way. */
+        updateLayout() {
+          const draggedLayout = this.layout[this.draggedIndex];
+          const lastLayout = this.layout[this.layout.length - 1];
+
+          const rawOffset =
+            this.latestClientY - this.startClientY + (this.scrollContainer.scrollTop - this.startScrollTop);
+          const minimumOffset = this.layout[0].top - draggedLayout.top;
+          const maximumOffset = lastLayout.top + lastLayout.height - (draggedLayout.top + draggedLayout.height);
+          const offsetY = DOMHelpers.clamp(rawOffset, minimumOffset, maximumOffset);
+
+          this.draggedItem.style.transform =
+            "translate3d(0," + offsetY + "px,0) scale(" + CONFIG.DRAGGED_SCALE + ")";
+
+          const draggedCenter = draggedLayout.top + draggedLayout.height / 2 + offsetY;
+          let targetIndex = this.draggedIndex;
+
+          this.layout.forEach((entry, index) => {
+            if (index === this.draggedIndex) {
+              return;
+            }
+            const entryCenter = entry.top + entry.height / 2;
+            if (index > this.draggedIndex && draggedCenter > entryCenter) {
+              targetIndex = Math.max(targetIndex, index);
+            } else if (index < this.draggedIndex && draggedCenter < entryCenter) {
+              targetIndex = Math.min(targetIndex, index);
+            }
+          });
+          this.targetIndex = targetIndex;
+
+          const slotShift = draggedLayout.height + this.rowGap;
+          this.itemElements.forEach((item, index) => {
+            if (index === this.draggedIndex) {
+              return;
+            }
+            let shift = 0;
+            if (index > this.draggedIndex && index <= targetIndex) {
+              shift = -slotShift;
+            } else if (index < this.draggedIndex && index >= targetIndex) {
+              shift = slotShift;
+            }
+            item.style.transform = shift === 0 ? "" : "translate3d(0," + shift + "px,0)";
+          });
+        },
+
+        /**
+         * Drops the card: settles it into its slot and reports the new order.
+         * @param {boolean} shouldCommit - false when the gesture was cancelled by the browser.
+         */
+        endDrag(shouldCommit) {
+          cancelAnimationFrame(this.animationFrameId);
+          this.phase = "settling";
+
+          try {
+            this.draggedItem.releasePointerCapture(this.pointerId);
+          } catch (error) {
+            /* Already released. */
+          }
+
+          const fromIndex = this.draggedIndex;
+          const toIndex = shouldCommit ? this.targetIndex : this.draggedIndex;
+          const draggedLayout = this.layout[fromIndex];
+          const targetLayout = this.layout[toIndex];
+
+          let settleOffset = 0;
+          if (toIndex > fromIndex) {
+            settleOffset = targetLayout.top + targetLayout.height - (draggedLayout.top + draggedLayout.height);
+          } else if (toIndex < fromIndex) {
+            settleOffset = targetLayout.top - draggedLayout.top;
+          }
+
+          if (toIndex === fromIndex) {
+            this.itemElements.forEach((item) => {
+              if (item !== this.draggedItem) {
+                item.style.transform = "";
+              }
+            });
+          }
+
+          this.draggedItem.classList.remove("deck-item--dragging");
+          this.draggedItem.style.transition = "transform " + CONFIG.REORDER_SETTLE_MS + "ms var(--ease-spring)";
+          this.draggedItem.style.transform = "translate3d(0," + settleOffset + "px,0)";
+          document.body.classList.remove("is-reordering");
+
+          this.settleTimerId = setTimeout(() => this.finishSettling(fromIndex, toIndex), CONFIG.REORDER_SETTLE_MS);
+        },
+
+        /**
+         * Clears inline styles and applies the new order.
+         * @param {number} fromIndex
+         * @param {number} toIndex
+         */
+        finishSettling(fromIndex, toIndex) {
+          this.itemElements.forEach((item) => {
+            item.style.transform = "";
+            item.style.transition = "";
+          });
+
+          this.settleTimerId = null;
+          this.phase = "idle";
+          this.pointerId = null;
+          this.draggedItem = null;
+          this.itemElements = [];
+          this.layout = [];
+
+          if (fromIndex !== toIndex) {
+            this.onReorder(fromIndex, toIndex);
+          }
+        }
+      };
+
+      /* ============================================================
+         5. DeckBuilderUI
+         ============================================================ */
+
+      /** Renders and manages the deck builder screen. */
+      const DeckBuilderUI = {
+        /** @type {Array<Object>} */
+        deck: [],
+        /** @type {string|null} */
+        editingCardId: null,
+        /** Card ids whose removal animation is in progress (protects from double taps). */
+        removingCardIds: new Set(),
+        /** @type {Object|null} Form used by the "Нова картка" panel. */
+        newCardForm: null,
+
+        /** Loads (or seeds) the deck and wires the screen's controls. */
+        init() {
+          const storedDeck = StorageService.loadDeck();
+          if (storedDeck) {
+            this.deck = storedDeck;
+          } else {
+            this.deck = DEFAULT_DATA.STARTER_CARDS.map((template) => StorageService.createCardFromTemplate(template));
+            StorageService.saveDeck(this.deck);
+          }
+
+          this.newCardForm = this.createCardForm(null);
+          DOMHelpers.query("#new-card-form-slot").append(this.newCardForm.element);
+
+          DOMHelpers.query("#button-add-card").addEventListener("click", () => this.addCard());
+          DOMHelpers.query("#button-add-examples").addEventListener("click", () => this.addExamples());
+          DOMHelpers.query("#button-shuffle").addEventListener("click", () => this.shuffleDeck());
+          DOMHelpers.query("#button-clear-all").addEventListener("click", () => this.requestClearAll());
+          DOMHelpers.query("#button-modal-confirm").addEventListener("click", () => this.confirmClearAll());
+          DOMHelpers.query("#button-modal-cancel").addEventListener("click", () => DOMHelpers.closeClearModal());
+          DOMHelpers.query("#modal-clear").addEventListener("click", (event) => {
+            if (event.target.id === "modal-clear") {
+              DOMHelpers.closeClearModal();
+            }
+          });
+
+          ReorderEngine.init({
+            listElement: DOMHelpers.query("#deck-list"),
+            scrollContainer: DOMHelpers.query("#screen-deck"),
+            onReorder: (fromIndex, toIndex) => this.reorderCard(fromIndex, toIndex)
+          });
+
+          this.render();
+        },
+
+        /** @returns {Array<Object>} */
+        getDeck() {
+          return this.deck;
+        },
+
+        /** Puts the cursor into the "new card" text field. */
+        focusNewCardText() {
+          this.newCardForm.textarea.focus();
+        },
+
+        /**
+         * Builds a tag chooser: default chips plus a free-text field.
+         * @param {string} initialTag
+         */
+        createTagPicker(initialTag) {
+          let selectedTag = initialTag || CONFIG.DEFAULT_TAGS[0];
+
+          const chipList = DOMHelpers.createElement("div", { class: "chip-list" });
+          const customTagInput = DOMHelpers.createElement("input", {
+            class: "text-input",
+            type: "text",
+            maxlength: String(CONFIG.MAX_TAG_LENGTH),
+            placeholder: "Свій тег",
+            "aria-label": "Свій тег"
+          });
+
+          if (initialTag && !CONFIG.DEFAULT_TAGS.includes(initialTag)) {
+            customTagInput.value = initialTag;
+          }
+
+          const renderChips = () => {
+            chipList.replaceChildren(
+              ...CONFIG.DEFAULT_TAGS.map((tagName) =>
+                DOMHelpers.createElement(
+                  "button",
+                  {
+                    type: "button",
+                    class: "chip" + (selectedTag === tagName ? " is-selected" : ""),
+                    onclick: () => {
+                      selectedTag = tagName;
+                      customTagInput.value = "";
+                      renderChips();
+                    }
+                  },
+                  tagName
+                )
+              )
+            );
+          };
+
+          customTagInput.addEventListener("input", () => {
+            selectedTag = customTagInput.value.trim().slice(0, CONFIG.MAX_TAG_LENGTH);
+            renderChips();
+          });
+
+          renderChips();
+
+          return {
+            element: DOMHelpers.createElement("div", null, chipList, customTagInput),
+            getValue: () => selectedTag || CONFIG.DEFAULT_TAGS[1],
+            reset: () => {
+              selectedTag = CONFIG.DEFAULT_TAGS[0];
+              customTagInput.value = "";
+              renderChips();
+            }
+          };
+        },
+
+        /**
+         * Builds the card form (text, type switch, quiz answers, tag) used for new and edited cards.
+         * @param {Object|null} initialCard - null for a blank form.
+         * @returns {{element: HTMLElement, textarea: HTMLTextAreaElement, getCardData: function(): (Object|null), reset: function(): void}}
+         */
+        createCardForm(initialCard) {
+          const quizType = CONFIG.CARD_TYPES.QUIZ;
+          const openType = CONFIG.CARD_TYPES.OPEN;
+          const startsAsQuiz = Boolean(initialCard) && initialCard.type === quizType;
+
+          let currentType = startsAsQuiz ? quizType : openType;
+          let correctIndex = startsAsQuiz ? initialCard.correctIndex : 0;
+
+          const textarea = DOMHelpers.createElement("textarea", {
+            class: "text-input",
+            maxlength: String(CONFIG.MAX_TEXT_LENGTH),
+            rows: "3",
+            placeholder: "Запитання або міні-завдання для партнера",
+            "aria-label": "Текст картки"
+          });
+          textarea.value = initialCard ? initialCard.text : "";
+          textarea.addEventListener("input", () => DOMHelpers.autoGrowTextarea(textarea));
+
+          const typeButtons = {};
+          const typeSwitch = DOMHelpers.createElement("div", {
+            class: "type-switch",
+            role: "group",
+            "aria-label": "Тип картки"
+          });
+          [
+            { typeValue: openType, label: "Звичайне питання" },
+            { typeValue: quizType, label: "Вікторина (А / Б / В / Г)" }
+          ].forEach((typeOption) => {
+            const typeButton = DOMHelpers.createElement(
+              "button",
+              {
+                type: "button",
+                class: "type-switch__option",
+                onclick: () => {
+                  currentType = typeOption.typeValue;
+                  renderState();
+                }
+              },
+              typeOption.label
+            );
+            typeButtons[typeOption.typeValue] = typeButton;
+            typeSwitch.append(typeButton);
+          });
+
+          const optionInputs = [];
+          const correctButtons = [];
+          const quizEditorInner = DOMHelpers.createElement("div", { class: "quiz-editor__inner" });
+
+          for (let optionIndex = 0; optionIndex < CONFIG.OPTION_COUNT; optionIndex++) {
+            const optionLabel = CONFIG.OPTION_LABELS[optionIndex];
+
+            const correctButton = DOMHelpers.createElement(
+              "button",
+              {
+                type: "button",
+                class: "option-row__correct",
+                title: "Позначити правильну відповідь",
+                "aria-label": "Правильна відповідь: " + optionLabel,
+                onclick: () => {
+                  correctIndex = optionIndex;
+                  renderState();
+                }
+              },
+              "✓"
+            );
+            const optionInput = DOMHelpers.createElement("input", {
+              class: "text-input",
+              type: "text",
+              maxlength: String(CONFIG.MAX_OPTION_LENGTH),
+              placeholder: "Варіант " + optionLabel,
+              "aria-label": "Варіант " + optionLabel
+            });
+            if (startsAsQuiz) {
+              optionInput.value = initialCard.options[optionIndex];
+            }
+
+            correctButtons.push(correctButton);
+            optionInputs.push(optionInput);
+            quizEditorInner.append(
+              DOMHelpers.createElement(
+                "div",
+                { class: "option-row" },
+                correctButton,
+                DOMHelpers.createElement("span", { class: "option-row__letter", text: optionLabel }),
+                optionInput
+              )
+            );
+          }
+
+          const quizEditor = DOMHelpers.createElement("div", { class: "quiz-editor" }, quizEditorInner);
+          const tagPicker = this.createTagPicker(initialCard ? initialCard.tag : CONFIG.DEFAULT_TAGS[0]);
+
+          const renderState = () => {
+            Object.entries(typeButtons).forEach(([typeValue, typeButton]) => {
+              const isSelected = typeValue === currentType;
+              typeButton.classList.toggle("is-selected", isSelected);
+              typeButton.setAttribute("aria-pressed", String(isSelected));
+            });
+            quizEditor.classList.toggle("is-open", currentType === quizType);
+            correctButtons.forEach((correctButton, optionIndex) => {
+              const isCorrect = optionIndex === correctIndex;
+              correctButton.classList.toggle("is-correct", isCorrect);
+              correctButton.setAttribute("aria-pressed", String(isCorrect));
+            });
+          };
+          renderState();
+
+          return {
+            element: DOMHelpers.createElement("div", null, textarea, typeSwitch, quizEditor, tagPicker.element),
+            textarea,
+
+            /** @returns {Object|null} Validated card fields, or null (a toast explains what is missing). */
+            getCardData() {
+              const text = textarea.value.trim().slice(0, CONFIG.MAX_TEXT_LENGTH);
+              if (!text) {
+                DOMHelpers.showToast("Спершу напишіть текст картки");
+                textarea.focus();
+                return null;
+              }
+
+              const tag = tagPicker.getValue();
+              if (currentType !== quizType) {
+                return { type: openType, text, tag };
+              }
+
+              const options = optionInputs.map((input) => input.value.trim().slice(0, CONFIG.MAX_OPTION_LENGTH));
+              const firstEmptyIndex = options.findIndex((option) => option === "");
+              if (firstEmptyIndex !== -1) {
+                DOMHelpers.showToast("Заповніть усі 4 варіанти відповіді");
+                optionInputs[firstEmptyIndex].focus();
+                return null;
+              }
+              return { type: quizType, text, tag, options, correctIndex };
+            },
+
+            reset() {
+              textarea.value = "";
+              DOMHelpers.autoGrowTextarea(textarea);
+              currentType = openType;
+              correctIndex = 0;
+              optionInputs.forEach((input) => {
+                input.value = "";
+              });
+              tagPicker.reset();
+              renderState();
+            }
+          };
+        },
+
+        /** Re-renders the counter, the start button state and the card list. */
+        render() {
+          const cardCount = this.deck.length;
+          const isDeckEmpty = cardCount === 0;
+
+          DOMHelpers.query("#deck-count").textContent = isDeckEmpty ? "Карток немає" : "Карток у колоді: " + cardCount;
+          DOMHelpers.query("#start-hint").textContent = isDeckEmpty ? "Додайте хоча б одне запитання, щоб почати гру." : "";
+
+          const startButton = DOMHelpers.query("#button-start");
+          startButton.classList.toggle("is-dimmed", isDeckEmpty);
+          startButton.setAttribute("aria-disabled", isDeckEmpty ? "true" : "false");
+
+          DOMHelpers.query("#button-clear-all").disabled = isDeckEmpty;
+          DOMHelpers.query("#button-shuffle").disabled = cardCount < 2;
+
+          const listElement = DOMHelpers.query("#deck-list");
+          listElement.replaceChildren();
+
+          if (isDeckEmpty) {
+            listElement.append(
+              DOMHelpers.createElement("li", {
+                class: "deck-empty",
+                text: "Колода порожня. Напишіть перше запитання вище або додайте приклади."
+              })
+            );
+            return;
+          }
+
+          this.deck.forEach((card) => {
+            const itemElement =
+              this.editingCardId === card.id ? this.createEditItem(card) : this.createCardItem(card);
+            listElement.append(itemElement);
+          });
+        },
+
+        /**
+         * @param {Object} card
+         * @returns {HTMLElement}
+         */
+        createCardItem(card) {
+          const isRemoving = this.removingCardIds.has(card.id);
+          const isQuiz = card.type === CONFIG.CARD_TYPES.QUIZ;
+
+          const itemElement = DOMHelpers.createElement("li", {
+            class: "deck-item" + (isRemoving ? " deck-item--removing" : ""),
+            "data-card-id": card.id,
+            "data-removing": isRemoving ? "true" : false
+          });
+
+          const metaElement = DOMHelpers.createElement(
+            "div",
+            { class: "deck-item__meta" },
+            DOMHelpers.createElement("span", { class: "tag-label", text: card.tag }),
+            isQuiz ? DOMHelpers.createElement("span", { class: "tag-label tag-label--quiz", text: "Вікторина" }) : null
+          );
+
+          itemElement.append(metaElement, DOMHelpers.createElement("p", { text: card.text }));
+
+          if (isQuiz) {
+            const previewList = DOMHelpers.createElement("ul", { class: "quiz-preview" });
+            card.options.forEach((optionText, optionIndex) => {
+              const isCorrect = optionIndex === card.correctIndex;
+              previewList.append(
+                DOMHelpers.createElement(
+                  "li",
+                  { class: "quiz-preview__row" + (isCorrect ? " is-correct" : "") },
+                  DOMHelpers.createElement("span", { class: "quiz-preview__letter", text: CONFIG.OPTION_LABELS[optionIndex] }),
+                  DOMHelpers.createElement("span", { text: optionText + (isCorrect ? " ✓ правильна" : "") })
+                )
+              );
+            });
+            itemElement.append(previewList);
+          }
+
+          itemElement.append(
+            DOMHelpers.createElement(
+              "div",
+              { class: "button-row" },
+              DOMHelpers.createElement(
+                "button",
+                {
+                  class: "button button--small",
+                  type: "button",
+                  onclick: () => {
+                    this.editingCardId = card.id;
+                    this.render();
+                  }
+                },
+                "Редагувати"
+              ),
+              DOMHelpers.createElement(
+                "button",
+                {
+                  class: "button button--small",
+                  type: "button",
+                  onclick: () => this.deleteCard(card.id)
+                },
+                "Видалити"
+              )
+            )
+          );
+
+          return itemElement;
+        },
+
+        /**
+         * @param {Object} card
+         * @returns {HTMLElement}
+         */
+        createEditItem(card) {
+          const itemElement = DOMHelpers.createElement("li", {
+            class: "deck-item deck-item--editing",
+            "data-card-id": card.id,
+            "data-editing": "true"
+          });
+
+          const editForm = this.createCardForm(card);
+
+          itemElement.append(
+            editForm.element,
+            DOMHelpers.createElement(
+              "div",
+              { class: "button-row button-row--end button-row--form" },
+              DOMHelpers.createElement(
+                "button",
+                {
+                  class: "button button--small",
+                  type: "button",
+                  onclick: () => {
+                    this.editingCardId = null;
+                    this.render();
+                  }
+                },
+                "Скасувати"
+              ),
+              DOMHelpers.createElement(
+                "button",
+                {
+                  class: "button button--primary button--small",
+                  type: "button",
+                  onclick: () => this.saveEdit(card.id, editForm)
+                },
+                "Зберегти"
+              )
+            )
+          );
+
+          requestAnimationFrame(() => DOMHelpers.autoGrowTextarea(editForm.textarea));
+          return itemElement;
+        },
+
+        /** Adds a card from the "new card" form. */
+        addCard() {
+          const cardData = this.newCardForm.getCardData();
+          if (!cardData) {
+            return;
+          }
+
+          this.deck.push({ id: StorageService.generateId(), ...cardData });
+          StorageService.saveDeck(this.deck);
+
+          this.newCardForm.reset();
+          this.render();
+          DOMHelpers.showToast("Картку додано");
+        },
+
+        /**
+         * @param {string} cardId
+         * @param {{getCardData: function(): (Object|null)}} editForm
+         */
+        saveEdit(cardId, editForm) {
+          const cardData = editForm.getCardData();
+          if (!cardData) {
+            return;
+          }
+
+          const cardIndex = this.deck.findIndex((deckCard) => deckCard.id === cardId);
+          if (cardIndex >= 0) {
+            this.deck[cardIndex] = { id: cardId, ...cardData };
+            StorageService.saveDeck(this.deck);
+          }
+
+          this.editingCardId = null;
+          this.render();
+          DOMHelpers.showToast("Зміни збережено");
+        },
+
+        /**
+         * Applies a drag & drop reorder and saves it.
+         * @param {number} fromIndex
+         * @param {number} toIndex
+         */
+        reorderCard(fromIndex, toIndex) {
+          if (fromIndex < 0 || fromIndex >= this.deck.length || toIndex < 0 || toIndex >= this.deck.length) {
+            return;
+          }
+
+          const movedCards = this.deck.splice(fromIndex, 1);
+          this.deck.splice(toIndex, 0, movedCards[0]);
+
+          StorageService.saveDeck(this.deck);
+          this.render();
+          DOMHelpers.showToast("Порядок змінено");
+        },
+
+        /**
+         * Deletes a card with a fade-out; repeated taps during the animation are ignored.
+         * @param {string} cardId
+         */
+        deleteCard(cardId) {
+          if (this.removingCardIds.has(cardId)) {
+            return;
+          }
+          this.removingCardIds.add(cardId);
+
+          const itemElement = Array.from(DOMHelpers.query("#deck-list").children).find(
+            (child) => child.dataset.cardId === cardId
+          );
+
+          const finalizeRemoval = () => {
+            this.removingCardIds.delete(cardId);
+            this.deck = this.deck.filter((card) => card.id !== cardId);
+            if (this.editingCardId === cardId) {
+              this.editingCardId = null;
+            }
+            StorageService.saveDeck(this.deck);
+            this.render();
+            DOMHelpers.showToast("Картку видалено");
+          };
+
+          if (itemElement) {
+            itemElement.dataset.removing = "true";
+            itemElement.classList.add("deck-item--removing");
+            setTimeout(finalizeRemoval, CONFIG.REMOVE_ANIMATION_MS);
+          } else {
+            finalizeRemoval();
+          }
+        },
+
+        /** Adds example cards that are not yet in the deck. */
+        addExamples() {
+          const existingTexts = new Set(this.deck.map((card) => card.text.toLowerCase()));
+          const newExamples = DEFAULT_DATA.EXAMPLE_CARDS.filter(
+            (example) => !existingTexts.has(example.text.toLowerCase())
+          );
+
+          if (newExamples.length === 0) {
+            DOMHelpers.showToast("Усі приклади вже в колоді");
+            return;
+          }
+
+          newExamples.forEach((example) => {
+            this.deck.push(StorageService.createCardFromTemplate(example));
+          });
+          StorageService.saveDeck(this.deck);
+          this.render();
+          DOMHelpers.showToast("Додано прикладів: " + newExamples.length);
+        },
+
+        /** Shuffles the deck order with the Fisher–Yates algorithm and saves it. */
+        shuffleDeck() {
+          if (this.deck.length < 2) {
+            return;
+          }
+
+          for (let currentIndex = this.deck.length - 1; currentIndex > 0; currentIndex--) {
+            const randomIndex = Math.floor(Math.random() * (currentIndex + 1));
+            const swappedCard = this.deck[currentIndex];
+            this.deck[currentIndex] = this.deck[randomIndex];
+            this.deck[randomIndex] = swappedCard;
+          }
+
+          this.editingCardId = null;
+          StorageService.saveDeck(this.deck);
+          this.render();
+          DOMHelpers.showToast("Колоду перемішано");
+        },
+
+        /** Opens the confirmation modal if there is something to clear. */
+        requestClearAll() {
+          if (this.deck.length > 0) {
+            DOMHelpers.openClearModal();
+          }
+        },
+
+        /** Clears the deck after confirmation. */
+        confirmClearAll() {
+          this.deck = [];
+          this.editingCardId = null;
+          this.removingCardIds.clear();
+          StorageService.saveDeck(this.deck);
+          DOMHelpers.closeClearModal();
+          this.render();
+          DOMHelpers.showToast("Колоду очищено");
+        }
+      };
+
+      /* ============================================================
+         6. SwipeEngine
+         ============================================================ */
+
+      /** Card rendering (including quiz options), drag physics (Pointer Events) and fly-out animation. */
+      const SwipeEngine = {
+        topElement: null,
+        nextElement: null,
+        isDragging: false,
+        hasPointerCapture: false,
+        activePointerId: null,
+        startX: 0,
+        deltaX: 0,
+
+        /** @type {function(number): void} Called with a SWIPE_DIRECTION when a drag passes the threshold. */
+        onSwipeCommitted: () => {},
+        /** @type {function(): boolean} Returns true while interaction must be ignored. */
+        isInteractionBlocked: () => false,
+
+        /**
+         * Builds one card element.
+         * @param {Object} card
+         * @param {"top"|"next"} role
+         * @returns {HTMLElement}
+         */
+        createCardElement(card, role) {
+          const isLongText = card.text.length > CONFIG.LONG_TEXT_LENGTH;
+
+          const tagElement = DOMHelpers.createElement("span", { class: "tag-label card__tag", text: card.tag });
+          const questionElement = DOMHelpers.createElement("div", {
+            class: "card__question" + (isLongText ? " card__question--long" : ""),
+            text: card.text
+          });
+          const bodyElement = DOMHelpers.createElement("div", { class: "card__body" }, questionElement);
+
+          if (card.type === CONFIG.CARD_TYPES.QUIZ) {
+            bodyElement.append(this.createQuizOptions(card));
+          }
+
+          const acceptedStamp = DOMHelpers.createElement("div", {
+            class: "card__stamp card__stamp--accepted",
+            text: "ЗАРАХОВАНО"
+          });
+          const postponedStamp = DOMHelpers.createElement("div", {
+            class: "card__stamp card__stamp--postponed",
+            text: "НА ПОТІМ"
+          });
+
+          const cardElement = DOMHelpers.createElement(
+            "div",
+            { class: "card card--" + role },
+            tagElement,
+            bodyElement,
+            acceptedStamp,
+            postponedStamp
+          );
+
+          cardElement.acceptedStamp = acceptedStamp;
+          cardElement.postponedStamp = postponedStamp;
+          cardElement.bodyElement = bodyElement;
+          return cardElement;
+        },
+
+        /**
+         * Builds the А/Б/В/Г answer buttons of a quiz card.
+         * Buttons use aria-disabled (not `disabled`) after answering so swipes can still start on them.
+         * @param {Object} card
+         * @returns {HTMLElement}
+         */
+        createQuizOptions(card) {
+          const optionsElement = DOMHelpers.createElement("div", { class: "quiz-options" });
+          const optionButtons = [];
+          let isAnswered = false;
+
+          const revealAnswer = (chosenIndex) => {
+            if (isAnswered) {
+              return;
+            }
+            isAnswered = true;
+
+            optionButtons.forEach((optionButton, optionIndex) => {
+              optionButton.setAttribute("aria-disabled", "true");
+              if (optionIndex === card.correctIndex) {
+                optionButton.classList.add("quiz-option--correct");
+              } else if (optionIndex === chosenIndex) {
+                optionButton.classList.add("quiz-option--wrong");
+              } else {
+                optionButton.classList.add("quiz-option--dimmed");
+              }
+            });
+          };
+
+          card.options.forEach((optionText, optionIndex) => {
+            const optionButton = DOMHelpers.createElement(
+              "button",
+              {
+                type: "button",
+                class: "quiz-option",
+                onclick: () => revealAnswer(optionIndex)
+              },
+              DOMHelpers.createElement("span", { class: "quiz-option__letter", text: CONFIG.OPTION_LABELS[optionIndex] }),
+              DOMHelpers.createElement("span", { class: "quiz-option__text", text: optionText })
+            );
+            optionButtons.push(optionButton);
+            optionsElement.append(optionButton);
+          });
+
+          return optionsElement;
+        },
+
+        /**
+         * Renders the stack: the next card underneath and the current card on top.
+         * @param {HTMLElement} stackElement
+         * @param {Object} currentCard
+         * @param {Object|null} upcomingCard
+         * @param {{showGestureHint: boolean}} options
+         */
+        mountStack(stackElement, currentCard, upcomingCard, options) {
+          stackElement.replaceChildren();
+          this.isDragging = false;
+          this.hasPointerCapture = false;
+          this.activePointerId = null;
+          this.deltaX = 0;
+
+          this.nextElement = upcomingCard ? this.createCardElement(upcomingCard, "next") : null;
+          if (this.nextElement) {
+            stackElement.append(this.nextElement);
+          }
+
+          this.topElement = this.createCardElement(currentCard, "top");
+          if (options.showGestureHint) {
+            this.topElement.append(
+              DOMHelpers.createElement("div", {
+                class: "card__gesture-hint",
+                text: "← На потім · свайп · Зараховано →"
+              })
+            );
+          }
+          stackElement.append(this.topElement);
+
+          // A tall card scrolls inside; allow native vertical panning only in that case.
+          const bodyElement = this.topElement.bodyElement;
+          if (bodyElement.scrollHeight > bodyElement.clientHeight + 1) {
+            this.topElement.classList.add("card--scrollable");
+          }
+
+          this.bindDragHandlers(this.topElement);
+        },
+
+        /** @returns {number} */
+        getCardWidth() {
+          return this.topElement ? this.topElement.offsetWidth || 320 : 320;
+        },
+
+        /**
+         * Moves the top card with the pointer and updates stamps and the next card.
+         * @param {number} offsetX
+         */
+        applyDrag(offsetX) {
+          const cardWidth = this.getCardWidth();
+          const rotation = DOMHelpers.clamp(
+            (offsetX / cardWidth) * 24,
+            -CONFIG.MAX_ROTATION_DEGREES,
+            CONFIG.MAX_ROTATION_DEGREES
+          );
+          const progress = DOMHelpers.clamp(Math.abs(offsetX) / (cardWidth * CONFIG.SWIPE_THRESHOLD_RATIO), 0, 1);
+
+          this.topElement.style.transform = "translate3d(" + offsetX + "px,0,0) rotate(" + rotation + "deg)";
+          this.topElement.acceptedStamp.style.opacity = offsetX > 0 ? progress : 0;
+          this.topElement.postponedStamp.style.opacity = offsetX < 0 ? progress : 0;
+
+          if (this.nextElement) {
+            this.nextElement.style.transform = "scale(" + (0.94 + 0.06 * progress) + ")";
+            this.nextElement.style.opacity = String(0.6 + 0.4 * progress);
+          }
+        },
+
+        /** Springs the top card back to the center. */
+        springBack() {
+          if (!this.topElement) {
+            return;
+          }
+          this.topElement.style.transition = CONFIG.SPRING_TRANSITION;
+          this.topElement.style.transform = "translate3d(0,0,0) rotate(0deg)";
+          this.topElement.acceptedStamp.style.transition = "opacity 0.25s ease";
+          this.topElement.postponedStamp.style.transition = "opacity 0.25s ease";
+          this.topElement.acceptedStamp.style.opacity = 0;
+          this.topElement.postponedStamp.style.opacity = 0;
+
+          if (this.nextElement) {
+            this.nextElement.style.transition = CONFIG.SPRING_TRANSITION;
+            this.nextElement.style.transform = "scale(0.94)";
+            this.nextElement.style.opacity = "0.6";
+          }
+        },
+
+        /**
+         * Flies the top card out of the screen; the next card grows into place.
+         * @param {number} direction - SWIPE_DIRECTION
+         */
+        flyOut(direction) {
+          if (!this.topElement) {
+            return;
+          }
+          const offscreenDistance = direction * (window.innerWidth * 1.2 + 200);
+
+          this.topElement.style.transition = CONFIG.FLY_TRANSITION;
+          this.topElement.style.transform =
+            "translate3d(" + offscreenDistance + "px,0,0) rotate(" + direction * CONFIG.FLY_OUT_ROTATION_DEGREES + "deg)";
+          this.topElement.style.opacity = "0";
+
+          const activeStamp =
+            direction === SWIPE_DIRECTION.ACCEPTED ? this.topElement.acceptedStamp : this.topElement.postponedStamp;
+          activeStamp.style.opacity = 1;
+
+          if (this.nextElement) {
+            this.nextElement.style.transition = CONFIG.FLY_TRANSITION;
+            this.nextElement.style.transform = "scale(1)";
+            this.nextElement.style.opacity = "1";
+          }
+        },
+
+        /**
+         * Attaches Pointer Events handlers to the top card.
+         * Pointer capture is taken only after a real horizontal movement, so a plain tap
+         * on a quiz option still produces a normal click on that option.
+         * @param {HTMLElement} cardElement
+         */
+        bindDragHandlers(cardElement) {
+          cardElement.addEventListener("pointerdown", (event) => {
+            if (this.isDragging) {
+              return; // A second finger must not reset the start coordinate.
+            }
+            if (this.isInteractionBlocked() || event.button > 0) {
+              return;
+            }
+
+            this.isDragging = true;
+            this.hasPointerCapture = false;
+            this.activePointerId = event.pointerId;
+            this.startX = event.clientX;
+            this.deltaX = 0;
+
+            cardElement.style.transition = "none";
+            cardElement.acceptedStamp.style.transition = "none";
+            cardElement.postponedStamp.style.transition = "none";
+            if (this.nextElement) {
+              this.nextElement.style.transition = "none";
+            }
+          });
+
+          cardElement.addEventListener("pointermove", (event) => {
+            if (!this.isDragging || event.pointerId !== this.activePointerId) {
+              return;
+            }
+
+            this.deltaX = event.clientX - this.startX;
+
+            if (!this.hasPointerCapture && Math.abs(this.deltaX) > CONFIG.DRAG_CAPTURE_DISTANCE_PX) {
+              try {
+                cardElement.setPointerCapture(event.pointerId);
+                this.hasPointerCapture = true;
+              } catch (error) {
+                /* Pointer capture is optional. */
+              }
+            }
+
+            this.applyDrag(this.deltaX);
+          });
+
+          const finishDrag = (event) => {
+            if (!this.isDragging || event.pointerId !== this.activePointerId) {
+              return;
+            }
+            this.isDragging = false;
+
+            if (this.hasPointerCapture) {
+              try {
+                cardElement.releasePointerCapture(event.pointerId);
+              } catch (error) {
+                /* Already released. */
+              }
+            }
+            this.hasPointerCapture = false;
+            this.activePointerId = null;
+
+            const passedThreshold = Math.abs(this.deltaX) > this.getCardWidth() * CONFIG.SWIPE_THRESHOLD_RATIO;
+            if (event.type !== "pointercancel" && passedThreshold) {
+              this.onSwipeCommitted(this.deltaX > 0 ? SWIPE_DIRECTION.ACCEPTED : SWIPE_DIRECTION.POSTPONED);
+            } else {
+              this.springBack();
+            }
+          };
+
+          cardElement.addEventListener("pointerup", finishDrag);
+          cardElement.addEventListener("pointercancel", finishDrag);
+        }
+      };
+
+      /* ============================================================
+         7. GameController
+         ============================================================ */
+
+      /** Game session: card order, swipes, results. Cards are controlled only by swipe gestures and arrow keys. */
+      const GameController = {
+        /**
+         * @type {{
+         *   cards: Array<Object>,
+         *   currentIndex: number,
+         *   history: Array<{card: Object, direction: number}>,
+         *   isAnimating: boolean,
+         *   isGestureHintDismissed: boolean
+         * }|null}
+         */
+        sessionState: null,
+        /** @type {{acceptedCards: Array, postponedCards: Array, totalCount: number}|null} */
+        lastResult: null,
+        /** @type {number|null} Pending animation timer; cancelled when leaving or restarting. */
+        activeTimerId: null,
+
+        /** Wires game and results controls. */
+        init() {
+          SwipeEngine.onSwipeCommitted = (direction) => this.commitSwipe(direction);
+          SwipeEngine.isInteractionBlocked = () => !this.sessionState || this.sessionState.isAnimating;
+
+          DOMHelpers.query("#button-start").addEventListener("click", () => this.handleStartClick());
+          DOMHelpers.query("#button-back").addEventListener("click", () => this.leaveGame());
+
+          DOMHelpers.query("#button-copy").addEventListener("click", () => this.copyPostponedQuestions());
+          DOMHelpers.query("#button-play-again").addEventListener("click", () => this.startGame(DeckBuilderUI.getDeck()));
+          DOMHelpers.query("#button-play-postponed").addEventListener("click", () => {
+            if (this.lastResult && this.lastResult.postponedCards.length > 0) {
+              this.startGame(this.lastResult.postponedCards);
+            }
+          });
+          DOMHelpers.query("#button-to-deck").addEventListener("click", () => {
+            DeckBuilderUI.render();
+            DOMHelpers.showScreen("deck");
+          });
+
+          document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && DOMHelpers.isClearModalOpen()) {
+              DOMHelpers.closeClearModal();
+              return;
+            }
+            if (!DOMHelpers.query("#screen-game").classList.contains("is-active")) {
+              return;
+            }
+            if (event.key === "ArrowRight") {
+              this.commitSwipe(SWIPE_DIRECTION.ACCEPTED);
+            } else if (event.key === "ArrowLeft") {
+              this.commitSwipe(SWIPE_DIRECTION.POSTPONED);
+            }
+          });
+        },
+
+        /** Handles the "Почати гру" button, including the empty-deck case. */
+        handleStartClick() {
+          if (DeckBuilderUI.getDeck().length === 0) {
+            DOMHelpers.showToast("Додайте хоча б одне запитання");
+            DeckBuilderUI.focusNewCardText();
+            return;
+          }
+          this.startGame(DeckBuilderUI.getDeck());
+        },
+
+        /** Cancels the pending animation timer, if any. */
+        cancelPendingTimer() {
+          if (this.activeTimerId !== null) {
+            clearTimeout(this.activeTimerId);
+            this.activeTimerId = null;
+          }
+        },
+
+        /**
+         * Starts a round with the given cards.
+         * @param {Array<Object>} cards
+         */
+        startGame(cards) {
+          if (cards.length === 0) {
+            DOMHelpers.showToast("Додайте хоча б одне запитання");
+            return;
+          }
+
+          this.cancelPendingTimer();
+          this.sessionState = {
+            cards: cards.slice(),
+            currentIndex: 0,
+            history: [],
+            isAnimating: false,
+            isGestureHintDismissed: false
+          };
+
+          DOMHelpers.showScreen("game");
+          this.renderCurrentCard();
+        },
+
+        /** Renders counter, progress and the card stack. */
+        renderCurrentCard() {
+          const state = this.sessionState;
+          const totalCards = state.cards.length;
+
+          DOMHelpers.query("#game-counter").textContent = Math.min(state.currentIndex + 1, totalCards) + " / " + totalCards;
+          DOMHelpers.query("#game-progress").style.width = (state.currentIndex / totalCards) * 100 + "%";
+
+          const upcomingCard = state.currentIndex + 1 < totalCards ? state.cards[state.currentIndex + 1] : null;
+          const shouldShowHint = state.currentIndex === 0 && !state.isGestureHintDismissed;
+
+          SwipeEngine.mountStack(DOMHelpers.query("#card-stack"), state.cards[state.currentIndex], upcomingCard, {
+            showGestureHint: shouldShowHint
+          });
+        },
+
+        /**
+         * Animates the current card away and records the answer.
+         * @param {number} direction - SWIPE_DIRECTION
+         */
+        commitSwipe(direction) {
+          const state = this.sessionState;
+          if (!state || state.isAnimating) {
+            return;
+          }
+
+          state.isAnimating = true;
+          state.isGestureHintDismissed = true;
+
+          const swipedCard = state.cards[state.currentIndex];
+          SwipeEngine.flyOut(direction);
+
+          this.cancelPendingTimer();
+          this.activeTimerId = setTimeout(() => {
+            this.activeTimerId = null;
+            state.history.push({ card: swipedCard, direction });
+            state.currentIndex += 1;
+            state.isAnimating = false;
+
+            if (state.currentIndex >= state.cards.length) {
+              this.finishGame();
+            } else {
+              this.renderCurrentCard();
+            }
+          }, CONFIG.CARD_ANIMATION_MS);
+        },
+
+        /** Leaves the game: stops pending animations and returns to the deck builder. */
+        leaveGame() {
+          this.cancelPendingTimer();
+          this.sessionState = null;
+          DeckBuilderUI.render();
+          DOMHelpers.showScreen("deck");
+        },
+
+        /** Calculates the results and shows the results screen. */
+        finishGame() {
+          const answeredCards = this.sessionState.history;
+
+          this.lastResult = {
+            acceptedCards: answeredCards
+              .filter((entry) => entry.direction === SWIPE_DIRECTION.ACCEPTED)
+              .map((entry) => entry.card),
+            postponedCards: answeredCards
+              .filter((entry) => entry.direction === SWIPE_DIRECTION.POSTPONED)
+              .map((entry) => entry.card),
+            totalCount: this.sessionState.cards.length
+          };
+
+          this.sessionState = null;
+          this.renderResults();
+          DOMHelpers.showScreen("results");
+        },
+
+        /**
+         * @param {number} percent
+         * @returns {string}
+         */
+        getVerdict(percent) {
+          if (percent === 100) {
+            return "Ви відповіли на все — ось це розмова! Час вигадувати нові питання.";
+          }
+          if (percent >= 70) {
+            return "Чудова розмова: майже все закрито, а решта чекає на наступну зустріч.";
+          }
+          if (percent >= 40) {
+            return "Хороший початок. Є що обговорити наступного разу.";
+          }
+          if (percent > 0) {
+            return "Не поспішайте — найцікавіше ще попереду.";
+          }
+          return "Усе залишили на потім. Тепер є чудовий привід зустрітися ще раз.";
+        },
+
+        /** Fills the results screen from lastResult. */
+        renderResults() {
+          const result = this.lastResult;
+          const acceptedCount = result.acceptedCards.length;
+          const postponedCount = result.postponedCards.length;
+          const percent = result.totalCount ? Math.round((acceptedCount / result.totalCount) * 100) : 0;
+
+          DOMHelpers.query("#result-percent").textContent = percent + "%";
+          DOMHelpers.query("#result-progress").style.width = percent + "%";
+          DOMHelpers.query("#result-accepted-count").textContent = String(acceptedCount);
+          DOMHelpers.query("#result-postponed-count").textContent = String(postponedCount);
+          DOMHelpers.query("#result-verdict").textContent = this.getVerdict(percent);
+
+          const postponedList = DOMHelpers.query("#result-postponed-list");
+          postponedList.replaceChildren(
+            ...result.postponedCards.map((card) => DOMHelpers.createElement("li", { text: card.text }))
+          );
+          postponedList.hidden = postponedCount === 0;
+          DOMHelpers.query("#result-empty-message").hidden = postponedCount !== 0;
+
+          DOMHelpers.query("#button-copy").disabled = postponedCount === 0;
+
+          const playPostponedButton = DOMHelpers.query("#button-play-postponed");
+          playPostponedButton.disabled = postponedCount === 0;
+          playPostponedButton.classList.toggle("is-dimmed", postponedCount === 0);
+        },
+
+        /** Copies the postponed questions as a numbered list. */
+        copyPostponedQuestions() {
+          if (!this.lastResult || this.lastResult.postponedCards.length === 0) {
+            return;
+          }
+
+          const numberedLines = this.lastResult.postponedCards.map(
+            (card, index) => index + 1 + ". " + card.text
+          );
+          const clipboardText = "Питання на наступну прогулянку:\n" + numberedLines.join("\n");
+
+          DOMHelpers.copyToClipboard(clipboardText).then((isCopied) => {
+            DOMHelpers.showToast(isCopied ? "Скопійовано!" : "Не вдалося скопіювати");
+          });
+        }
+      };
+
+      /* ============================================================
+         Bootstrap
+         ============================================================ */
+      DeckBuilderUI.init();
+      GameController.init();
+    </script>
+  </body>
+</html>
